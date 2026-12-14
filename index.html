@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Фабрика ботов</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#0a0a14; --bg2:#11111f; --text:#f4f4fb; --hint:#8d8ea8; --line:rgba(255,255,255,.08);
+  --glass:rgba(255,255,255,.045); --glass2:rgba(255,255,255,.08);
+  --a1:#8b5cf6; --a2:#22d3ee; --a3:#f472b6;
+  --grad:linear-gradient(135deg,var(--a1),var(--a2));
+  --r:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15.5px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding-bottom:110px;overflow-x:hidden;min-height:100vh}
+body:before{content:"";position:fixed;inset:-20% -30% auto;height:520px;z-index:-1;
+  background:radial-gradient(40% 50% at 20% 30%,rgba(139,92,246,.35),transparent 70%),
+             radial-gradient(35% 45% at 85% 10%,rgba(34,211,238,.25),transparent 70%),
+             radial-gradient(30% 40% at 60% 60%,rgba(244,114,182,.12),transparent 70%);
+  filter:blur(10px);animation:aur 14s ease-in-out infinite alternate}
+@keyframes aur{to{transform:translate3d(6%,4%,0) rotate(6deg)}}
+button{font:inherit;color:inherit}
+.page{display:none;padding:14px 18px 8px}
+.page.on{display:block;animation:in .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+h1{font-size:28px;line-height:1.1;margin:4px 0 6px;letter-spacing:-.6px;font-weight:800}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--hint);margin:26px 0 12px;font-weight:700}
+.sub{color:var(--hint);margin:0 0 16px}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* шапка-профиль */
+.top{display:flex;align-items:center;gap:12px;margin:2px 0 18px}
+.ava{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;
+  background:var(--grad);position:relative;flex:none;overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}
+.ava-ring{padding:2px;border-radius:50%;background:conic-gradient(from 180deg,var(--a1),var(--a2),var(--a3),var(--a1))}
+.ava-ring .ava{border:2px solid var(--bg)}
+.top .t{flex:1;min-width:0}
+.top small{color:var(--hint);display:block;font-size:13px}
+.top b{font-size:18px;letter-spacing:-.2px}
+.icon-btn{width:40px;height:40px;border-radius:14px;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center;cursor:pointer}
+.icon-btn svg{width:20px;height:20px}
+
+/* hero */
+.hero{position:relative;border-radius:28px;padding:22px 20px 20px;overflow:hidden;border:1px solid rgba(255,255,255,.12);
+  background:linear-gradient(160deg,rgba(139,92,246,.55),rgba(34,211,238,.25) 60%,rgba(10,10,20,.4));
+  box-shadow:0 20px 60px -20px rgba(139,92,246,.55)}
+.hero:after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.35),transparent 65%);animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translate(-14px,12px) scale(1.08)}}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;
+  background:rgba(255,255,255,.16);backdrop-filter:blur(8px);margin-bottom:12px}
+.hero h1{font-size:30px;margin-bottom:8px;color:#fff}
+.hero p{margin:0 0 18px;color:rgba(255,255,255,.85);max-width:300px}
+.row{display:flex;gap:10px}
+.btn{appearance:none;border:0;border-radius:16px;padding:14px 18px;font-weight:700;font-size:15px;line-height:1;cursor:pointer;
+  background:var(--grad);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .12s,box-shadow .2s;box-shadow:0 10px 30px -10px rgba(139,92,246,.8)}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:var(--glass2);box-shadow:none;border:1px solid var(--line)}
+.btn.light{background:#fff;color:#1b1340;box-shadow:0 10px 30px -12px rgba(0,0,0,.5)}
+.btn.glass{background:rgba(255,255,255,.14);box-shadow:none;border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(8px)}
+.btn.wide{width:100%}
+
+/* статистика */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.stat{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:12px}
+.stat b{font-size:20px;display:block;letter-spacing:-.3px}
+.stat small{color:var(--hint);font-size:12px}
+
+/* карточки */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.card b{display:block;margin:10px 0 2px;font-size:15px}
+.card small{color:var(--hint);font-size:12.5px}
+.tile{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex:none}
+.tile.sm{width:40px;height:40px;font-size:20px}
+.tile.lg{width:72px;height:72px;font-size:36px;border-radius:24px;margin:0 auto 14px}
+.g0{background:linear-gradient(135deg,#7c3aed55,#22d3ee33)} .g1{background:linear-gradient(135deg,#f472b655,#f59e0b33)}
+.g2{background:linear-gradient(135deg,#22d3ee55,#10b98133)} .g3{background:linear-gradient(135deg,#f59e0b55,#ef444433)}
+.g4{background:linear-gradient(135deg,#10b98155,#3b82f633)} .g5{background:linear-gradient(135deg,#3b82f655,#a855f733)}
+.tpl{text-align:left;cursor:pointer;position:relative;transition:transform .12s,background .2s;animation:in .4s both;animation-delay:var(--d)}
+.tpl:active{transform:scale(.97);background:var(--glass2)}
+.tpl .arrow{position:absolute;right:14px;top:14px;color:var(--hint);font-size:16px}
+.feature{display:flex;gap:12px;align-items:center;padding:12px 14px}
+.feature b{margin:0 0 2px}
+.list{display:flex;flex-direction:column;gap:8px}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border-radius:999px;padding:9px 15px;background:var(--glass);border:1px solid var(--line);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s}
+.chip.on{background:var(--grad);border-color:transparent;color:#fff}
+
+/* тариф */
+.plan{position:relative;overflow:hidden;border-radius:24px;padding:18px;border:1px solid rgba(139,92,246,.4);
+  background:linear-gradient(160deg,rgba(139,92,246,.18),rgba(34,211,238,.06))}
+.plan .price{font-size:30px;font-weight:800;letter-spacing:-.6px}
+.plan ul{margin:12px 0 0;padding:0;list-style:none}
+.plan li{padding:6px 0 6px 26px;position:relative;color:#d9d9ea}
+.plan li:before{content:"";position:absolute;left:0;top:9px;width:16px;height:16px;border-radius:50%;background:var(--grad);
+  -webkit-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="black" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/contain no-repeat}
+
+/* чат-конструктор */
+.chat{display:flex;flex-direction:column;gap:8px;min-height:48vh}
+.msg{max-width:84%;padding:11px 14px;border-radius:20px;white-space:pre-wrap;word-wrap:break-word;animation:pop .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+.msg.bot{background:var(--glass2);border:1px solid var(--line);border-bottom-left-radius:6px;align-self:flex-start}
+.msg.me{background:var(--grad);color:#fff;border-bottom-right-radius:6px;align-self:flex-end}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
+.composer{position:fixed;left:12px;right:12px;bottom:94px;padding:6px;border-radius:22px;background:rgba(20,20,36,.85);
+  border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:none;gap:6px;align-items:flex-end;z-index:5}
+.composer.on{display:flex;animation:in .25s}
+.composer textarea{border:0;background:transparent}
+.composer .btn{width:46px;height:46px;padding:0;border-radius:16px;flex:none}
+textarea{width:100%;resize:none;border:1px solid var(--line);background:var(--glass);color:var(--text);border-radius:16px;padding:12px 13px;
+  font-size:15px;line-height:1.45;font-family:inherit;outline:none;max-height:140px}
+textarea:focus{border-color:rgba(139,92,246,.7)}
+.result{margin-top:16px}
+.result textarea{min-height:220px;max-height:none}
+
+/* таб-бар */
+.tabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));height:70px;display:flex;align-items:center;
+  border-radius:26px;background:rgba(18,18,32,.82);border:1px solid var(--line);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  box-shadow:0 20px 50px -20px rgba(0,0,0,.8);z-index:6;padding:0 6px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--hint);
+  cursor:pointer;border:0;background:none;height:100%;transition:color .2s}
+.tab svg{width:23px;height:23px;transition:transform .2s}
+.tab.on{color:#fff}
+.tab.on svg{transform:translateY(-1px);stroke:url(#g)}
+.tab.fab{flex:none;width:58px;height:58px;margin:0 4px;border-radius:20px;background:var(--grad);color:#fff;
+  box-shadow:0 10px 30px -8px rgba(139,92,246,.9);transform:translateY(-14px)}
+.tab.fab svg{width:26px;height:26px;stroke:#fff}
+.tab.fab:active{transform:translateY(-14px) scale(.94)}
+
+.draft{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.draft .t{flex:1;min-width:0;cursor:pointer}
+.draft .t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;margin:0 0 2px}
+.x{border:0;background:var(--glass);border-radius:12px;width:34px;height:34px;color:var(--hint);font-size:15px;cursor:pointer}
+.empty{text-align:center;color:var(--hint);padding:36px 16px}
+.empty b{color:var(--text);display:block;font-size:17px;margin-bottom:6px}
+.empty span{display:block;margin-bottom:18px}
+
+/* профиль */
+.profile{text-align:center;padding:10px 0 4px}
+.profile .ava-ring{display:inline-block;margin-bottom:12px}
+.profile .ava{width:84px;height:84px;font-size:28px}
+.profile h1{font-size:24px;margin:0 0 6px}
+.auth{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--hint);padding:7px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.15)}
+.dot.ok{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.15)}
+.kv{display:flex;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
+.kv:last-child{border:0}
+.kv span{color:var(--hint)}
+.kv b{display:inline;margin:0;font-size:14.5px}
+.steps{counter-reset:s;padding:0;margin:0;list-style:none}
+.steps li{position:relative;padding:2px 0 14px 42px}
+.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:10px;background:var(--grad);
+  color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+details{background:var(--glass);border-radius:18px;padding:14px 16px;margin-bottom:8px;border:1px solid var(--line)}
+summary{font-weight:650;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--hint);font-size:20px;transition:transform .2s}
+details[open] summary:after{transform:rotate(45deg)}
+details p{color:var(--hint);margin:10px 0 0}
+a{color:var(--a2)}
+.toast{position:fixed;left:50%;bottom:170px;transform:translate(-50%,10px);background:rgba(30,30,50,.95);border:1px solid var(--line);
+  color:#fff;padding:11px 16px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:9;backdrop-filter:blur(10px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.typing{display:inline-flex;gap:4px;padding:3px 0}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--hint);animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3;transform:none}40%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
+
+<!-- ГЛАВНАЯ -->
+<section class="page on" id="home">
+  <div class="top">
+    <div class="ava-ring"><div class="ava js-ava">?</div></div>
+    <div class="t"><small id="hello">Привет</small><b class="js-name">друг</b></div>
+    <button class="icon-btn" onclick="go('me')" aria-label="Профиль">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+    </button>
+  </div>
+
+  <div class="hero">
+    <div class="badge">✨ ИИ собирает бота за минуту</div>
+    <h1>Ваш Telegram-бот<br>без программирования</h1>
+    <p>Опишите словами — фабрика сама настроит меню, запись, каталог и ИИ-консультанта.</p>
+    <div class="row">
+      <button class="btn light" onclick="startChat('business')">🏪 Для бизнеса</button>
+      <button class="btn glass" onclick="startChat('hobby')">🎨 Для себя</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>2 мин</b><small>до готового бота</small></div>
+    <div class="stat"><b>0 строк</b><small>кода</small></div>
+    <div class="stat"><b id="draftCount">0</b><small>черновиков</small></div>
+  </div>
+
+  <h2>Что умеют боты</h2>
+  <div class="list">
+    <div class="card feature"><div class="tile g0">📅</div><div><b>Запись клиентов</b><small>Свободное время, напоминания за сутки и за 2 часа</small></div></div>
+    <div class="card feature"><div class="tile g1">🛍</div><div><b>Каталог и заказы</b><small>Корзина, оформление, заказы приходят вам</small></div></div>
+    <div class="card feature"><div class="tile g2">🤖</div><div><b>ИИ-консультант и голос</b><small>Отвечает клиентам текстом и голосом 24/7</small></div></div>
+    <div class="card feature"><div class="tile g3">📱</div><div><b>Мини-приложения</b><small>Опишите идею — ИИ сделает приложение внутри бота</small></div></div>
+    <div class="card feature"><div class="tile g4">🎭</div><div><b>Викторины и персонажи</b><small>Игры, анкеты, предсказания, ИИ-герои</small></div></div>
+  </div>
+
+  <h2>Тариф</h2>
+  <div class="plan">
+    <div class="badge" style="background:rgba(34,197,94,.18);color:#86efac">🎁 Первый месяц бесплатно</div>
+    <div class="price">500 <span class="grad-text">⭐️</span> <small style="font-size:15px;color:var(--hint);font-weight:600">/ 30 дней за бота</small></div>
+    <ul>
+      <li>Первые 2 бота — месяц бесплатно</li>
+      <li>Все функции: запись, каталог, ИИ, голос, мини-приложение</li>
+      <li>Продление автоматически, отмена в любой момент</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ШАБЛОНЫ -->
+<section class="page" id="templates">
+  <h1>Шаблоны</h1>
+  <p class="sub">Нажмите — описание будет готово, останется поправить под себя.</p>
+  <div class="chips" id="tplChips"></div>
+  <div class="grid" id="tplGrid"></div>
+</section>
+
+<!-- КОНСТРУКТОР-ЧАТ -->
+<section class="page" id="chat">
+  <h1 id="chatTitle">Новый бот</h1>
+  <p class="sub" id="chatSub">Отвечайте на вопросы — я соберу описание.</p>
+  <div class="chat" id="chatBox"></div>
+  <div class="result" id="resultBox" style="display:none">
+    <h2>Описание для фабрики</h2>
+    <textarea id="resultText" maxlength="3500"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="btn wide" onclick="sendToFactory()">🚀 Создать бота</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ghost wide" onclick="saveDraft(true)">💾 В черновики</button>
+      <button class="btn ghost wide" onclick="copyText()">📋 Копировать</button>
+    </div>
+  </div>
+</section>
+
+<!-- ЧЕРНОВИКИ -->
+<section class="page" id="drafts">
+  <h1>Черновики</h1>
+  <p class="sub">Сохраняются автоматически на этом телефоне.</p>
+  <div id="draftList"></div>
+</section>
+
+<!-- ПРОФИЛЬ -->
+<section class="page" id="me">
+  <div class="profile">
+    <div class="ava-ring"><div class="ava js-ava">?</div></div>
+    <h1 class="js-full">Гость</h1>
+    <div class="auth" id="authState"><span class="dot"></span>…</div>
+  </div>
+  <h2>Аккаунт</h2>
+  <div class="card" style="padding:4px 14px">
+    <div class="kv"><span>Вход</span><b>Telegram</b></div>
+    <div class="kv"><span>Telegram ID</span><b id="uid">—</b></div>
+    <div class="kv"><span>Бесплатно</span><b>2 бота · 30 дней</b></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn ghost wide" onclick="openFactory()">🤖 Мои боты в чате фабрики</button>
+  </div>
+
+  <h2>Как получить токен бота</h2>
+  <ol class="steps">
+    <li>Откройте <a href="#" onclick="openBotFather();return false">@BotFather</a> и отправьте <b>/newbot</b>.</li>
+    <li>Придумайте имя и адрес бота — он должен заканчиваться на <b>bot</b>.</li>
+    <li>Скопируйте токен вида <b>123456:AAH…</b> и пришлите фабрике, когда она попросит.</li>
+  </ol>
+
+  <h2>Вопросы</h2>
+  <details><summary>Сколько это стоит?</summary><p>Первые два бота работают месяц бесплатно. Дальше — 500 ⭐️ за 30 дней за каждого бота, продление автоматическое. Без оплаты бот ставится на паузу, данные сохраняются.</p></details>
+  <details><summary>Нужно ли регистрироваться?</summary><p>Нет. Вы уже вошли — Telegram сам сообщает фабрике, кто вы. Пароли не нужны.</p></details>
+  <details><summary>Куда приходят записи и заказы?</summary><p>В чат с фабрикой — тому, кто создал бота. Внутри своего бота доступны /admin и /send.</p></details>
+  <details><summary>Можно ли поменять бота потом?</summary><p>Да: «Мои боты» → «Изменить» и напишите, что поменять, обычными словами.</p></details>
+  <details><summary>Как сделать мини-приложение?</summary><p>«Мои боты» → «📱 Мини-приложение» → опишите идею. ИИ напишет приложение, фабрика сама его опубликует и добавит кнопку в бота.</p></details>
+</section>
+
+<div class="composer" id="composer">
+  <textarea id="input" rows="1" placeholder="Ваш ответ…"></textarea>
+  <button class="btn" id="sendBtn" onclick="answer()" aria-label="Отправить">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </button>
+</div>
+
+<nav class="tabs">
+  <button class="tab on" data-p="home" onclick="go('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Главная</button>
+  <button class="tab" data-p="templates" onclick="go('templates')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Шаблоны</button>
+  <button class="tab fab" data-p="chat" onclick="go('chat')" aria-label="Создать">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="tab" data-p="drafts" onclick="go('drafts')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>Черновики</button>
+  <button class="tab" data-p="me" onclick="go('me')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Профиль</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0a0a14'); tg.setBackgroundColor('#0a0a14'); tg.setBottomBarColor && tg.setBottomBarColor('#0a0a14'); } catch (e) {} }
+const $ = id => document.getElementById(id);
+const haptic = t => { try { tg && tg.HapticFeedback.impactOccurred(t || 'light'); } catch (e) {} };
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2200); }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ---------- навигация ---------- */
+function go(p){
+  document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === p));
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.p === p));
+  $('composer').classList.toggle('on', p === 'chat' && flow && step < flow.q.length);
+  if (p === 'drafts') renderDrafts();
+  if (p === 'chat' && !flow) startChat('business');
+  window.scrollTo(0, 0);
+  haptic();
+}
+
+/* ---------- шаблоны ---------- */
+const TEMPLATES = [
+ {k:'business', e:'💈', n:'Барбершоп', d:'Барбершоп. Услуги: мужская стрижка 1500 ₽ 45 мин, стрижка машинкой 900 ₽ 30 мин, борода 1000 ₽ 30 мин, стрижка + борода 2200 ₽ 75 мин, детская стрижка 1000 ₽ 30 мин. Работаем пн–сб 10:00–21:00, вс 11:00–18:00. Вопросы: можно без записи — если мастер свободен; оплата картой, наличными и по СБП; есть бесплатная парковка. Тон — дерзкий и дружелюбный.'},
+ {k:'business', e:'🍕', n:'Пиццерия', d:'Пиццерия с доставкой. Меню: Маргарита 490 ₽, Пепперони 590 ₽, Четыре сыра 650 ₽, Гавайская 590 ₽, Мясная 690 ₽, Цезарь 450 ₽, Лимонад 150 ₽. Доставка бесплатно от 1000 ₽, иначе 150 ₽, самовывоз со скидкой 10%. Работаем ежедневно 11:00–23:00. Вопросы: время доставки 40–60 минут; оплата курьеру картой или наличными.'},
+ {k:'business', e:'💅', n:'Маникюр', d:'Мастер маникюра на дому. Услуги: маникюр без покрытия 900 ₽ 60 мин, маникюр с гель-лаком 1800 ₽ 120 мин, снятие покрытия 300 ₽ 30 мин, дизайн 1 ногтя 100 ₽ 15 мин, педикюр 2200 ₽ 90 мин. Работаю вт–сб 10:00–19:00. Вопросы: инструменты стерилизую в сухожаре; опоздание до 15 минут.'},
+ {k:'business', e:'📚', n:'Репетитор', d:'Репетитор по математике для 5–11 классов и подготовка к ОГЭ/ЕГЭ. Занятия: пробное 30 минут бесплатно, урок 60 минут 1200 ₽, интенсив перед экзаменом 90 минут 1700 ₽. Онлайн или у меня. Расписание: пн–пт 15:00–21:00, сб 10:00–16:00. Вопросы: занятия по видеосвязи; можно отменить за 12 часов.'},
+ {k:'business', e:'🚗', n:'Автосервис', d:'Автосервис. Услуги: замена масла 900 ₽ 30 мин, шиномонтаж 4 колёс 2400 ₽ 60 мин, диагностика 1500 ₽ 45 мин, замена колодок 1200 ₽ 60 мин, мойка 600 ₽ 30 мин. Работаем ежедневно 9:00–20:00. Вопросы: запчасти можно привезти свои; гарантия на работу 3 месяца.'},
+ {k:'business', e:'💐', n:'Цветы', d:'Цветочная лавка с доставкой. Каталог: букет из 11 роз 3500 ₽, букет из 25 роз 7000 ₽, тюльпаны 15 шт 2500 ₽, сезонный букет 2900 ₽, корзина с цветами 4500 ₽, открытка 150 ₽. Доставка по городу 300 ₽, через 2 часа после заказа. Работаем 8:00–22:00.'},
+ {k:'hobby', e:'🏴‍☠️', n:'Бот-пират', d:'Бот-пират: рассказывает морские байки, даёт пиратские предсказания на день, проводит викторину про моря и корабли (8 вопросов) и болтает в образе старого капитана Джека, который говорит «Арр!» и шутит про ром и сокровища.'},
+ {k:'hobby', e:'🏫', n:'Бот для класса', d:'Бот для нашего класса: расписание звонков, викторина по истории России (10 вопросов), анкета «Что ты хочешь на Новый год?» (имя и пожелание), генератор шуток про школу и раздел «Полезное» с советами к экзаменам.'},
+ {k:'hobby', e:'🇬🇧', n:'Тренер английского', d:'Тренер по английскому: слово дня с примером, тест на 10 вопросов по базовой грамматике, разговорный партнёр — ИИ, который общается по-английски простыми фразами, мягко поправляет ошибки и объясняет их по-русски.'},
+ {k:'hobby', e:'🔮', n:'Предсказатель', d:'Таинственный предсказатель: шар судьбы с 30 загадочными ответами, предсказание на день, гороскоп-шутка и ИИ-гадалка Мадам Луна, которая отвечает загадочно и с юмором (всё понарошку).'},
+ {k:'hobby', e:'🎮', n:'Геймерский бот', d:'Бот для геймеров: викторина по видеоиграм (10 вопросов), генератор ников, случайная игра на вечер из 30 вариантов и ИИ-собеседник — опытный геймер, который советует игры и обсуждает новинки.'},
+ {k:'hobby', e:'🏋️', n:'Фитнес-друг', d:'Фитнес-друг: тренировка дня (случайная из 20 простых домашних тренировок без инвентаря), мотивация дня, тест «какой у меня уровень активности» и ИИ-тренер, который подбадривает и отвечает на вопросы про упражнения простыми словами.'}
+];
+let tplFilter = 'all';
+function renderTemplates(){
+  const chips = [['all','Все'],['business','🏪 Бизнес'],['hobby','🎨 Для себя']];
+  $('tplChips').innerHTML = chips.map(([k,t]) => `<div class="chip ${tplFilter===k?'on':''}" onclick="tplFilter='${k}';haptic();renderTemplates()">${t}</div>`).join('');
+  $('tplGrid').innerHTML = TEMPLATES.map((t,i) => (tplFilter==='all'||tplFilter===t.k) ?
+    `<button class="card tpl" style="--d:${i*35}ms" onclick="useTemplate(${i})"><div class="tile g${i%6}">${t.e}</div><b>${esc(t.n)}</b><small>${t.k==='business'?'Для бизнеса':'Для себя'}</small><span class="arrow">→</span></button>` : '').join('');
+}
+function useTemplate(i){
+  const t = TEMPLATES[i];
+  flow = FLOWS[t.k]; kind = t.k; step = flow.q.length; answers = [];
+  $('chatBox').innerHTML = '';
+  $('chatTitle').textContent = t.e + ' ' + t.n;
+  $('chatSub').textContent = 'Поправьте описание под себя и отправьте.';
+  addMsg('bot', 'Взял шаблон «' + t.n + '». Поменяйте название, цены и детали на свои — и жмите «Создать бота».');
+  showResult(t.d);
+  go('chat');
+}
+
+/* ---------- конструктор ---------- */
+const FLOWS = {
+  business: { title:'🏪 Бот для бизнеса', q:[
+    {t:'Как называется бизнес и чем вы занимаетесь?', ph:'Например: барбершоп «Борода»'},
+    {t:'Какие услуги или товары? Пишите каждую с новой строки: название — цена — длительность (если это услуга).', ph:'Стрижка — 1500 ₽ — 45 мин'},
+    {t:'Часы работы?', ph:'пн–пт 10–20, сб 11–18, вс выходной', quick:['Ежедневно 10:00–20:00','Пн–пт 9:00–18:00','Круглосуточно']},
+    {t:'Адрес и телефон (можно пропустить).', ph:'ул. Ленина 5, +7 900 000-00-00', skip:true},
+    {t:'Что клиенты часто спрашивают? (можно пропустить)', ph:'Есть парковка? — Да, во дворе', skip:true},
+    {t:'Какой тон общения у бота?', quick:['Дружелюбный','Деловой','С юмором','Дерзкий'], skip:true}
+  ], build: a => {
+    let s = a[0];
+    if (a[1]) s += '\nУслуги и товары:\n' + a[1];
+    if (a[2]) s += '\nЧасы работы: ' + a[2];
+    if (a[3]) s += '\nКонтакты: ' + a[3];
+    if (a[4]) s += '\nЧастые вопросы:\n' + a[4];
+    if (a[5]) s += '\nТон общения: ' + a[5];
+    return s;
+  }},
+  hobby: { title:'🎨 Бот для себя', q:[
+    {t:'Про что бот? Какая у него тема или идея?', ph:'Например: бот-пират, бот для нашего класса'},
+    {t:'Что он должен уметь? Выберите или напишите своё.', quick:['Викторина','Предсказания','Анкета','ИИ-персонаж','Шутки','Разделы с советами'], multi:true},
+    {t:'Какой у бота характер и стиль общения?', ph:'Весёлый пират, говорит «Арр!»', quick:['Весёлый','Загадочный','Строгий учитель','Лучший друг'], skip:true},
+    {t:'Для кого бот? (можно пропустить)', ph:'Для друзей, для класса, для подписчиков', skip:true}
+  ], build: a => {
+    let s = 'Бот: ' + a[0];
+    if (a[1]) s += '\nЧто умеет: ' + a[1];
+    if (a[2]) s += '\nХарактер и стиль: ' + a[2];
+    if (a[3]) s += '\nДля кого: ' + a[3];
+    return s;
+  }}
+};
+let flow = null, kind = 'business', step = 0, answers = [], multiSel = [], draftId = null;
+
+function addMsg(who, text, html){
+  const d = document.createElement('div');
+  d.className = 'msg ' + who;
+  if (html) d.innerHTML = html; else d.textContent = text;
+  $('chatBox').appendChild(d);
+  d.scrollIntoView({behavior:'smooth', block:'end'});
+  return d;
+}
+function startChat(k){
+  kind = k; flow = FLOWS[k]; step = 0; answers = []; multiSel = []; draftId = null;
+  $('chatBox').innerHTML = ''; $('resultBox').style.display = 'none';
+  $('chatTitle').textContent = flow.title;
+  $('chatSub').textContent = 'Отвечайте на вопросы — я соберу описание для фабрики.';
+  go('chat');
+  addMsg('bot', k === 'business' ? 'Привет! Соберём бота для вашего бизнеса. Всего несколько вопросов 🙂' : 'Привет! Придумаем бота мечты. Пара вопросов — и готово ✨');
+  setTimeout(ask, 350);
+}
+function ask(){
+  const q = flow.q[step];
+  const typing = addMsg('bot', '', '<span class="typing"><i></i><i></i><i></i></span>');
+  setTimeout(() => {
+    typing.remove();
+    addMsg('bot', q.t);
+    multiSel = [];
+    if (q.quick || q.skip){
+      const box = document.createElement('div'); box.className = 'quick';
+      (q.quick || []).forEach(v => {
+        const c = document.createElement('div'); c.className = 'chip'; c.textContent = v;
+        c.onclick = () => {
+          haptic();
+          if (q.multi){ c.classList.toggle('on'); multiSel = [...box.querySelectorAll('.chip.on')].map(x => x.textContent).filter(x => x !== 'Пропустить'); $('input').value = multiSel.join(', '); }
+          else { $('input').value = v; answer(); }
+        };
+        box.appendChild(c);
+      });
+      if (q.skip){ const c = document.createElement('div'); c.className = 'chip'; c.textContent = 'Пропустить'; c.onclick = () => { $('input').value = ''; answer(true); }; box.appendChild(c); }
+      $('chatBox').appendChild(box);
+    }
+    $('input').placeholder = q.ph || 'Ваш ответ…';
+    $('composer').classList.add('on');
+    $('input').focus();
+  }, 450);
+}
+function answer(skipped){
+  if (!flow || step >= flow.q.length) return;
+  const v = $('input').value.trim();
+  if (!v && !skipped && !flow.q[step].skip){ toast('Напишите ответ'); return; }
+  haptic();
+  document.querySelectorAll('#chatBox .quick').forEach(x => x.remove());
+  addMsg('me', v || 'Пропустить');
+  answers[step] = v; $('input').value = ''; autoSize();
+  step++;
+  saveDraft(false);
+  if (step < flow.q.length) ask();
+  else {
+    $('composer').classList.remove('on');
+    addMsg('bot', 'Готово! Проверьте описание ниже и жмите «Создать бота» 🚀');
+    showResult(flow.build(answers));
+  }
+}
+function showResult(text){
+  $('resultText').value = text;
+  $('resultBox').style.display = 'block';
+  $('composer').classList.remove('on');
+  setTimeout(() => $('resultBox').scrollIntoView({behavior:'smooth'}), 100);
+}
+function sendToFactory(){
+  const text = $('resultText').value.trim();
+  if (text.length < 10){ toast('Описание слишком короткое'); return; }
+  saveDraft(false);
+  const payload = JSON.stringify({kind: kind, description: text.slice(0, 3500)});
+  try {
+    if (!tg || !tg.initData) throw new Error('no tg');
+    tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success');
+    tg.sendData(payload);   // работает, если приложение открыто кнопкой под полем ввода
+  } catch (e) {
+    copyText();
+    toast('Скопировано — вставьте описание в чат с фабрикой');
+  }
+}
+function copyText(){
+  const t = $('resultText').value;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Скопировано'))
+    .catch(() => { $('resultText').select(); document.execCommand('copy'); toast('Скопировано'); });
+}
+
+/* ---------- черновики (только в этом телефоне) ---------- */
+function loadDrafts(){ try { return JSON.parse(localStorage.getItem('bf_drafts') || '[]'); } catch (e) { return []; } }
+function storeDrafts(d){ try { localStorage.setItem('bf_drafts', JSON.stringify(d.slice(0, 30))); } catch (e) {} updateCount(); }
+function saveDraft(manual){
+  const text = $('resultBox').style.display === 'block' ? $('resultText').value : (flow ? flow.build(answers.map(x => x || '')) : '');
+  if (!text.trim()) { if (manual) toast('Пока нечего сохранять'); return; }
+  const d = loadDrafts();
+  if (!draftId) draftId = Date.now();
+  const item = {id: draftId, kind, step, answers, text, time: Date.now()};
+  const i = d.findIndex(x => x.id === draftId);
+  if (i >= 0) d[i] = item; else d.unshift(item);
+  storeDrafts(d);
+  if (manual) toast('Сохранено в черновики');
+}
+function renderDrafts(){
+  const d = loadDrafts();
+  if (!d.length){ $('draftList').innerHTML = '<div class="empty"><div class="tile lg g2">🗂</div><b>Черновиков пока нет</b><span>Всё, что вы начнёте в конструкторе, сохранится здесь автоматически.</span><button class="btn" onclick="startChat(\'business\')">Начать</button></div>'; return; }
+  $('draftList').innerHTML = d.map(x => `
+    <div class="card draft">
+      <div class="tile sm ${x.kind === 'hobby' ? 'g1' : 'g0'}">${x.kind === 'hobby' ? '🎨' : '🏪'}</div>
+      <div class="t" onclick="openDraft(${x.id})"><b>${esc((x.text.split('\n')[0] || 'Без названия').slice(0, 60))}</b>
+        <small>${new Date(x.time).toLocaleString('ru-RU', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}</small></div>
+      <button class="x" onclick="delDraft(${x.id})">✕</button>
+    </div>`).join('');
+}
+function openDraft(id){
+  const x = loadDrafts().find(d => d.id === id); if (!x) return;
+  kind = x.kind; flow = FLOWS[kind]; answers = x.answers || []; step = x.step || 0; draftId = x.id;
+  $('chatBox').innerHTML = ''; $('chatTitle').textContent = flow.title;
+  flow.q.slice(0, step).forEach((q, i) => { addMsg('bot', q.t); addMsg('me', answers[i] || 'Пропустить'); });
+  go('chat');
+  if (step < flow.q.length) { $('resultBox').style.display = 'none'; ask(); }
+  else showResult(x.text);
+}
+function delDraft(id){
+  const ok = () => { storeDrafts(loadDrafts().filter(d => d.id !== id)); renderDrafts(); haptic('medium'); };
+  if (tg && tg.showConfirm) { try { tg.showConfirm('Удалить черновик?', r => r && ok()); return; } catch (e) {} }
+  ok();
+}
+function updateCount(){ $('draftCount').textContent = loadDrafts().length; }
+
+/* ---------- прочее ---------- */
+function openFactory(){ const u = 'https://t.me/fabricpy_bot'; if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u); }
+function openBotFather(){ const u = 'https://t.me/BotFather'; if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u); }
+function autoSize(){ const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; }
+$('input').addEventListener('input', autoSize);
+$('input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); answer(); } });
+/* ---------- аккаунт: Telegram сам сообщает, кто открыл приложение ---------- */
+function renderUser(){
+  const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const name = u ? (u.first_name || u.username || 'друг') : 'гость';
+  const full = u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : 'Гость';
+  const init = (full || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  document.querySelectorAll('.js-name').forEach(e => e.textContent = name);
+  document.querySelectorAll('.js-full').forEach(e => e.textContent = full);
+  document.querySelectorAll('.js-ava').forEach(e => {
+    if (u && u.photo_url) e.innerHTML = `<img src="${esc(u.photo_url)}" alt="">`; else e.textContent = init;
+  });
+  $('authState').innerHTML = u
+    ? `<span class="dot ok"></span>Вход выполнен через Telegram${u.username ? ' · @' + esc(u.username) : ''}`
+    : `<span class="dot"></span>Откройте приложение внутри Telegram, чтобы войти`;
+  $('uid').textContent = u ? u.id : '—';
+  const h = new Date().getHours();
+  $('hello').textContent = h < 6 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
+}
+renderTemplates(); updateCount(); renderUser();
+</script>
+</body>
+</html>
